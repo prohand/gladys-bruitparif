@@ -1,6 +1,6 @@
 {
   "name": "gladys-bruitparif",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Gladys Assistant integration: ambient noise levels of the Bruitparif stations in Île-de-France.",
   "type": "module",
