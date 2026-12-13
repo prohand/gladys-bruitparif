@@ -13,5 +13,20 @@ the notes of the version's GitHub Release.
 ### Added
 
 - First version of the Bruitparif integration, created from the Gladys JavaScript template.
+- Bruitparif stations as Gladys devices, read from the Rumeur platform: 15-minute LAeq, LAmax and LAmin in dB(A), and the hourly Harmonica index, with history.
+- Configuration: Rumeur access token, stations to follow (or the station nearest to each located house), noise threshold and refresh interval.
+- "Test the connection" and "Find a station" buttons in the configuration screen.
+- Scene triggers: noise above the threshold, noise back below the threshold, new noise measurement, station without data.
+- Scene action "Read the noise of a station", with the latest levels as outputs.
+- "Ambient noise" dashboard widget: live levels, 24-hour curve, levels against the threshold and a refresh button.
+- Manifest texts and documentation in English, French, German and Spanish; cover image.
+
+### Changed
+
+- `@gladysassistant/integration-sdk` checked at its latest version (0.16.1).
+
+### Removed
+
+- The demo devices, the Open-Meteo example and the demo scene entries and widget of the template.
 
 [Unreleased]: https://github.com/prohand/gladys-bruitparif/commits/main

@@ -3,177 +3,564 @@
   "type": "device",
   "name": "Bruitparif",
   "description": {
-    "en": "Bruit ambiant en Île-de-France",
-    "fr": "Intégration Bruitparif pour Gladys Assistant.",
-    "de": "Bruitparif-Integration für Gladys Assistant.",
-    "es": "Integración de Bruitparif para Gladys Assistant."
+    "en": "Ambient noise levels from the Bruitparif stations in Île-de-France.",
+    "fr": "Niveaux de bruit ambiant des stations Bruitparif en Île-de-France.",
+    "de": "Umgebungslärm der Bruitparif-Messstationen in der Île-de-France.",
+    "es": "Niveles de ruido ambiental de las estaciones Bruitparif en Île-de-France."
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/prohand/gladys-bruitparif:1.0.0",
-  "gladys_version": ">=5.1.0",
+  "gladys_version": ">=5.3.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-bruitparif/main/cover.png",
   "categories": ["environment"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
+  "countries": ["FR"],
+  "location": true,
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Getting started",
+        "fr": "Pour commencer",
+        "de": "Erste Schritte",
+        "es": "Primeros pasos"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "The noise levels come from the Rumeur platform of Bruitparif, the noise observatory of Île-de-France. Enter the access token Bruitparif gave you, then the stations to follow. Leave the stations empty to follow the station nearest to your house (located in Gladys).",
+        "fr": "Les niveaux sonores viennent de la plateforme Rumeur de Bruitparif, l'observatoire du bruit en Île-de-France. Saisissez le jeton d'accès fourni par Bruitparif, puis les stations à suivre. Laissez les stations vides pour suivre la station la plus proche de votre maison (localisée dans Gladys).",
+        "de": "Die Lärmpegel stammen von der Rumeur-Plattform von Bruitparif, der Lärmbeobachtungsstelle der Île-de-France. Geben Sie das von Bruitparif erhaltene Zugangstoken und dann die zu verfolgenden Stationen ein. Ohne Stationen wird die Ihrem Haus (in Gladys verortet) nächstgelegene Station verfolgt.",
+        "es": "Los niveles sonoros proceden de la plataforma Rumeur de Bruitparif, el observatorio del ruido de Île-de-France. Introduzca el token de acceso que le dio Bruitparif y luego las estaciones que desea seguir. Deje las estaciones vacías para seguir la estación más cercana a su casa (ubicada en Gladys)."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://rumeur.bruitparif.fr/",
+          "label": {
+            "en": "Rumeur platform",
+            "fr": "Plateforme Rumeur",
+            "de": "Rumeur-Plattform",
+            "es": "Plataforma Rumeur"
+          }
+        },
+        {
+          "url": "https://www.bruitparif.fr/",
+          "label": {
+            "en": "Bruitparif website",
+            "fr": "Site de Bruitparif",
+            "de": "Bruitparif-Website",
+            "es": "Sitio de Bruitparif"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "api_token",
+      "type": "secret",
+      "label": {
+        "en": "Rumeur access token",
+        "fr": "Jeton d'accès Rumeur",
+        "de": "Rumeur-Zugangstoken",
+        "es": "Token de acceso Rumeur"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "Access token of the Rumeur platform, provided by Bruitparif.",
+        "fr": "Jeton d'accès à la plateforme Rumeur, fourni par Bruitparif.",
+        "de": "Zugangstoken der Rumeur-Plattform, von Bruitparif bereitgestellt.",
+        "es": "Token de acceso a la plataforma Rumeur, proporcionado por Bruitparif."
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "stations",
+      "type": "string",
+      "label": {
+        "en": "Stations",
+        "fr": "Stations",
+        "de": "Stationen",
+        "es": "Estaciones"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "description": {
+        "en": "Station identifiers, separated by commas. Use the “Find a station” button below. Empty: the station nearest to your house.",
+        "fr": "Identifiants des stations, séparés par des virgules. Utilisez le bouton « Trouver une station » ci-dessous. Vide : la station la plus proche de votre maison.",
+        "de": "Stationskennungen, durch Kommas getrennt. Nutzen Sie die Schaltfläche „Station suchen“ unten. Leer: die Ihrem Haus nächstgelegene Station.",
+        "es": "Identificadores de estación, separados por comas. Use el botón «Buscar una estación» abajo. Vacío: la estación más cercana a su casa."
+      },
+      "placeholder": {
+        "en": "e.g. 77440-MARY-TANCROU",
+        "fr": "ex. 77440-MARY-TANCROU",
+        "de": "z. B. 77440-MARY-TANCROU",
+        "es": "p. ej. 77440-MARY-TANCROU"
+      },
+      "required": false
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "key": "noise_threshold",
+      "type": "number",
+      "label": {
+        "en": "Noise threshold (dB(A))",
+        "fr": "Seuil de bruit (dB(A))",
+        "de": "Lärmschwelle (dB(A))",
+        "es": "Umbral de ruido (dB(A))"
+      },
+      "description": {
+        "en": "15-minute LAeq level above which the noise is considered high (scene triggers, dashboard colors).",
+        "fr": "Niveau LAeq sur 15 minutes au-delà duquel le bruit est jugé élevé (déclencheurs de scène, couleurs du tableau de bord).",
+        "de": "LAeq-Pegel über 15 Minuten, ab dem der Lärm als hoch gilt (Szenen-Auslöser, Dashboard-Farben).",
+        "es": "Nivel LAeq de 15 minutos a partir del cual el ruido se considera alto (disparadores de escena, colores del panel)."
+      },
       "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "default": 65,
+      "min": 30,
+      "max": 120
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often each station is read, in seconds (5 minutes minimum; the levels are aggregated per 15 minutes).",
+        "fr": "Fréquence de lecture de chaque station, en secondes (5 minutes minimum ; les niveaux sont agrégés par 15 minutes).",
+        "de": "Wie oft jede Station gelesen wird, in Sekunden (mindestens 5 Minuten; die Pegel werden je 15 Minuten aggregiert).",
+        "es": "Frecuencia de lectura de cada estación, en segundos (5 minutos como mínimo; los niveles se agregan cada 15 minutos)."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
+      "default": 900,
+      "min": 300,
       "max": 3600
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
       "timeout_seconds": 30
     },
     {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
+      "key": "find_stations",
+      "label": {
+        "en": "Find a station",
+        "fr": "Trouver une station",
+        "de": "Station suchen",
+        "es": "Buscar una estación"
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "key": "search",
+          "type": "string",
+          "label": {
+            "en": "Town, street or identifier",
+            "fr": "Commune, rue ou identifiant",
+            "de": "Gemeinde, Straße oder Kennung",
+            "es": "Municipio, calle o identificador"
+          },
+          "placeholder": {
+            "en": "e.g. Paris 13 periph",
+            "fr": "ex. Paris 13 périph",
+            "de": "z. B. Paris 13 periph",
+            "es": "p. ej. Paris 13 periph"
+          },
+          "required": false
         }
       ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "noise_threshold_exceeded",
+      "label": {
+        "en": "Noise above the threshold",
+        "fr": "Bruit au-dessus du seuil",
+        "de": "Lärm über der Schwelle",
+        "es": "Ruido por encima del umbral"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The 15-minute LAeq of a station rose above the configured threshold.",
+        "fr": "Le LAeq 15 minutes d'une station est passé au-dessus du seuil configuré.",
+        "de": "Der 15-Minuten-LAeq einer Station ist über die eingestellte Schwelle gestiegen.",
+        "es": "El LAeq de 15 minutos de una estación superó el umbral configurado."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "label": {
+            "en": "Station",
+            "fr": "Station",
+            "de": "Station",
+            "es": "Estación"
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "station",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Station name",
+            "fr": "Nom de la station",
+            "de": "Stationsname",
+            "es": "Nombre de la estación"
+          }
+        },
+        {
+          "key": "level",
+          "type": "number",
+          "label": {
+            "en": "LAeq level (dB(A))",
+            "fr": "Niveau LAeq (dB(A))",
+            "de": "LAeq-Pegel (dB(A))",
+            "es": "Nivel LAeq (dB(A))"
+          }
+        },
+        {
+          "key": "threshold",
+          "type": "number",
+          "label": {
+            "en": "Threshold (dB(A))",
+            "fr": "Seuil (dB(A))",
+            "de": "Schwelle (dB(A))",
+            "es": "Umbral (dB(A))"
+          }
+        }
+      ]
+    },
+    {
+      "key": "noise_back_to_normal",
+      "label": {
+        "en": "Noise back below the threshold",
+        "fr": "Bruit revenu sous le seuil",
+        "de": "Lärm wieder unter der Schwelle",
+        "es": "Ruido de nuevo bajo el umbral"
+      },
+      "description": {
+        "en": "The 15-minute LAeq of a station fell back below the configured threshold.",
+        "fr": "Le LAeq 15 minutes d'une station est redescendu sous le seuil configuré.",
+        "de": "Der 15-Minuten-LAeq einer Station ist wieder unter die eingestellte Schwelle gefallen.",
+        "es": "El LAeq de 15 minutos de una estación volvió a bajar del umbral configurado."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Station",
+            "fr": "Station",
+            "de": "Station",
+            "es": "Estación"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "station",
+          "type": "string",
+          "label": {
+            "en": "Station name",
+            "fr": "Nom de la station",
+            "de": "Stationsname",
+            "es": "Nombre de la estación"
+          }
+        },
+        {
+          "key": "level",
+          "type": "number",
+          "label": {
+            "en": "LAeq level (dB(A))",
+            "fr": "Niveau LAeq (dB(A))",
+            "de": "LAeq-Pegel (dB(A))",
+            "es": "Nivel LAeq (dB(A))"
+          }
+        },
+        {
+          "key": "threshold",
+          "type": "number",
+          "label": {
+            "en": "Threshold (dB(A))",
+            "fr": "Seuil (dB(A))",
+            "de": "Schwelle (dB(A))",
+            "es": "Umbral (dB(A))"
+          }
+        }
+      ]
+    },
+    {
+      "key": "new_measurement",
+      "label": {
+        "en": "New noise measurement",
+        "fr": "Nouvelle mesure de bruit",
+        "de": "Neue Lärmmessung",
+        "es": "Nueva medición de ruido"
+      },
+      "description": {
+        "en": "A station published the levels of a new 15-minute period.",
+        "fr": "Une station a publié les niveaux d'une nouvelle période de 15 minutes.",
+        "de": "Eine Station hat die Pegel eines neuen 15-Minuten-Zeitraums veröffentlicht.",
+        "es": "Una estación publicó los niveles de un nuevo periodo de 15 minutos."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Station",
+            "fr": "Station",
+            "de": "Station",
+            "es": "Estación"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "station",
+          "type": "string",
+          "label": {
+            "en": "Station name",
+            "fr": "Nom de la station",
+            "de": "Stationsname",
+            "es": "Nombre de la estación"
+          }
+        },
+        {
+          "key": "level",
+          "type": "number",
+          "label": {
+            "en": "LAeq level (dB(A))",
+            "fr": "Niveau LAeq (dB(A))",
+            "de": "LAeq-Pegel (dB(A))",
+            "es": "Nivel LAeq (dB(A))"
+          }
+        },
+        {
+          "key": "max",
+          "type": "number",
+          "label": {
+            "en": "LAmax level (dB(A))",
+            "fr": "Niveau LAmax (dB(A))",
+            "de": "LAmax-Pegel (dB(A))",
+            "es": "Nivel LAmax (dB(A))"
+          }
+        },
+        {
+          "key": "min",
+          "type": "number",
+          "label": {
+            "en": "LAmin level (dB(A))",
+            "fr": "Niveau LAmin (dB(A))",
+            "de": "LAmin-Pegel (dB(A))",
+            "es": "Nivel LAmin (dB(A))"
+          }
+        },
+        {
+          "key": "measured_at",
+          "type": "string",
+          "label": {
+            "en": "Measurement date",
+            "fr": "Date de la mesure",
+            "de": "Messzeitpunkt",
+            "es": "Fecha de la medición"
+          }
+        }
+      ]
+    },
+    {
+      "key": "station_offline",
+      "label": {
+        "en": "Station without data",
+        "fr": "Station sans données",
+        "de": "Station ohne Daten",
+        "es": "Estación sin datos"
+      },
+      "description": {
+        "en": "A station has published no measurement for 2 hours.",
+        "fr": "Une station n'a publié aucune mesure depuis 2 heures.",
+        "de": "Eine Station hat seit 2 Stunden keine Messung veröffentlicht.",
+        "es": "Una estación no ha publicado ninguna medición desde hace 2 horas."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Station",
+            "fr": "Station",
+            "de": "Station",
+            "es": "Estación"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "station",
+          "type": "string",
+          "label": {
+            "en": "Station name",
+            "fr": "Nom de la station",
+            "de": "Stationsname",
+            "es": "Nombre de la estación"
+          }
+        },
+        {
+          "key": "last_measured_at",
+          "type": "string",
+          "label": {
+            "en": "Last measurement date",
+            "fr": "Date de la dernière mesure",
+            "de": "Zeitpunkt der letzten Messung",
+            "es": "Fecha de la última medición"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "refresh_station",
+      "label": {
+        "en": "Read the noise of a station",
+        "fr": "Lire le bruit d'une station",
+        "de": "Lärm einer Station abrufen",
+        "es": "Leer el ruido de una estación"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Fetch the latest levels of a Bruitparif station now.",
+        "fr": "Récupère tout de suite les derniers niveaux d'une station Bruitparif.",
+        "de": "Ruft sofort die neuesten Pegel einer Bruitparif-Station ab.",
+        "es": "Obtiene ahora los últimos niveles de una estación Bruitparif."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Station",
+            "fr": "Station",
+            "de": "Station",
+            "es": "Estación"
+          },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "available",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Measurement available",
+            "fr": "Mesure disponible",
+            "de": "Messung verfügbar",
+            "es": "Medición disponible"
+          }
+        },
+        {
+          "key": "level",
+          "type": "number",
+          "label": {
+            "en": "LAeq level (dB(A))",
+            "fr": "Niveau LAeq (dB(A))",
+            "de": "LAeq-Pegel (dB(A))",
+            "es": "Nivel LAeq (dB(A))"
+          }
+        },
+        {
+          "key": "max",
+          "type": "number",
+          "label": {
+            "en": "LAmax level (dB(A))",
+            "fr": "Niveau LAmax (dB(A))",
+            "de": "LAmax-Pegel (dB(A))",
+            "es": "Nivel LAmax (dB(A))"
+          }
+        },
+        {
+          "key": "min",
+          "type": "number",
+          "label": {
+            "en": "LAmin level (dB(A))",
+            "fr": "Niveau LAmin (dB(A))",
+            "de": "LAmin-Pegel (dB(A))",
+            "es": "Nivel LAmin (dB(A))"
+          }
+        },
+        {
+          "key": "harmonica",
+          "type": "number",
+          "label": {
+            "en": "Harmonica index",
+            "fr": "Indice Harmonica",
+            "de": "Harmonica-Index",
+            "es": "Índice Harmonica"
+          }
+        },
+        {
+          "key": "measured_at",
+          "type": "string",
+          "label": {
+            "en": "Measurement date",
+            "fr": "Date de la mesure",
+            "de": "Messzeitpunkt",
+            "es": "Fecha de la medición"
+          }
+        },
+        {
+          "key": "above_threshold",
+          "type": "boolean",
+          "label": {
+            "en": "Above the threshold",
+            "fr": "Au-dessus du seuil",
+            "de": "Über der Schwelle",
+            "es": "Por encima del umbral"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "noise_overview",
+      "label": {
+        "en": "Ambient noise",
+        "fr": "Bruit ambiant",
+        "de": "Umgebungslärm",
+        "es": "Ruido ambiental"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Live noise levels of the followed stations, their history and the threshold.",
+        "fr": "Niveaux sonores en direct des stations suivies, leur historique et le seuil.",
+        "de": "Live-Lärmpegel der verfolgten Stationen, ihr Verlauf und die Schwelle.",
+        "es": "Niveles sonoros en directo de las estaciones seguidas, su historial y el umbral."
+      },
+      "icon": "volume-2",
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Station (all if empty)",
+            "fr": "Station (toutes si vide)",
+            "de": "Station (alle, wenn leer)",
+            "es": "Estación (todas si está vacío)"
+          }
+        }
+      ],
+      "action_timeout_seconds": 30
     }
   ]
 }
