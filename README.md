@@ -1,8 +1,8 @@
 # Bruitparif
 
-Bruit ambiant en Île-de-France
+Ambient noise in Île-de-France for Gladys Assistant: the levels measured by the [Bruitparif](https://www.bruitparif.fr/) stations (15-minute LAeq, LAmax, LAmin and the Harmonica index), read from the Rumeur platform.
 
-_Intégration Bruitparif pour Gladys Assistant._
+_Bruit ambiant en Île-de-France : les niveaux mesurés par les stations Bruitparif dans Gladys._
 
 An external integration for [Gladys Assistant](https://gladysassistant.com), built with the official SDK [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js) (`^0.16.1`), from the [official JavaScript template](https://github.com/GladysAssistant/integration-template-js).
 

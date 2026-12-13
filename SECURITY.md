@@ -26,6 +26,10 @@ once users can update.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+The integration handles one secret, the Rumeur access token: it is only sent to
+the Bruitparif API and must never appear in the logs. A leak of it is in scope.
+
 Out of scope: Gladys Assistant itself (report to
 [GladysAssistant/Gladys](https://github.com/GladysAssistant/Gladys/security)) and
-the third-party services and APIs this integration talks to.
+the Bruitparif services and APIs this integration talks to (report those to
+[Bruitparif](https://www.bruitparif.fr/)).

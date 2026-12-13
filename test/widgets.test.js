@@ -1,77 +1,131 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateWidgetContent } from '@gladysassistant/integration-sdk';
+import { WIDGET_COLORS, validateWidgetContent } from '@gladysassistant/integration-sdk';
 import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { buildDiscoveredDevices } from '../src/devices/index.js';
-import { simulateLanSession } from '../src/devices/plug.js';
-import { DEMO_STATUS_WIDGET, WIDGETS, refreshWidgets } from '../src/widgets.js';
-import { normalizeConfig } from '../src/config.js';
+import { StationMonitor } from '../src/devices/index.js';
+import { stationExternalId } from '../src/devices/station.js';
+import {
+  NOISE_OVERVIEW_WIDGET,
+  WIDGETS,
+  WIDGET_ACTIONS,
+  levelColor,
+  refreshWidgets,
+} from '../src/widgets.js';
+import { NOW, SITES, TOKEN, leqBody, mockRumeur } from './helpers.js';
 
-const gladys = createFakeGladys();
-const config = normalizeConfig();
-const demoStatus = WIDGETS[DEMO_STATUS_WIDGET];
+const widget = WIDGETS[NOISE_OVERVIEW_WIDGET];
+const STATIONS = SITES.map((site) => site.site_name).join(',');
 
-// What the SDK passes to onWidgetGet, plus the config index.js adds.
-const getContent = (cfg = config) =>
-  demoStatus.get(gladys, { settings: {}, language: 'en', units: 'metric', config: cfg });
+async function readyMonitor(t, stations = STATIONS) {
+  mockRumeur(t, { sites: SITES, leq: leqBody([66.2]), harmonica: [{ harmonica: 5 }] });
+  const gladys = createFakeGladys();
+  const monitor = new StationMonitor(gladys, { now: () => NOW });
+  monitor.setConfig({ api_token: TOKEN, stations, noise_threshold: 65 });
+  await monitor.sync();
+  return { gladys, monitor };
+}
 
-test('the demo_status content is rendered exactly as sent', async () => {
+const featureIds = (monitor) =>
+  new Set(
+    monitor
+      .buildDiscoveredDevices()
+      .flatMap((device) => device.features.map((feature) => feature.external_id)),
+  );
+
+test('the overview of all stations is rendered exactly as sent', async (t) => {
+  const { monitor } = await readyMonitor(t);
+  await monitor.refreshAll();
+  const content = await widget.get({ monitor, settings: {}, language: 'fr' });
   // [] = nothing the core would drop, truncate or trim to the content budget.
-  assert.deepEqual(validateWidgetContent(await getContent()), []);
+  assert.deepEqual(validateWidgetContent(content), []);
+  const status = content.components.find((component) => component.type === 'status');
+  assert.equal(status.items.length, 3);
+  assert.equal(status.items[0].value, '66.2 dB(A)');
+  assert.equal(status.items[0].color, WIDGET_COLORS.DANGER);
 });
 
-test('the degraded plug connection content is valid too', async () => {
-  simulateLanSession(false);
-  try {
-    const content = await getContent();
-    assert.deepEqual(validateWidgetContent(content), []);
-    const status = content.components.find((component) => component.type === 'status');
-    assert.ok(
-      status.items.some((item) => item.color === 'warning'),
-      'degraded shows a warning',
-    );
-  } finally {
-    simulateLanSession(true);
+test('the overview of one station is rendered exactly as sent', async (t) => {
+  const { gladys, monitor } = await readyMonitor(t);
+  await monitor.refreshAll();
+  const content = await widget.get({
+    monitor,
+    settings: { device: stationExternalId(gladys, '75013-PERIPH-A') },
+    language: 'en',
+  });
+  assert.deepEqual(validateWidgetContent(content), []);
+  assert.equal(content.components[0].text, 'Paris 13e - Périphérique');
+});
+
+test('many stations stay within the content budget', async (t) => {
+  const many = Array.from({ length: 12 }, (_, i) => `STATION-${i}`).join(',');
+  const { monitor } = await readyMonitor(t, many);
+  const content = await widget.get({ monitor, settings: {}, language: 'en' });
+  assert.deepEqual(validateWidgetContent(content), []);
+});
+
+test('without a station, the widget explains what to do', async (t) => {
+  mockRumeur(t, { sites: SITES });
+  const monitor = new StationMonitor(createFakeGladys());
+  const content = await widget.get({ monitor, settings: {}, language: 'en' });
+  assert.deepEqual(validateWidgetContent(content), []);
+  assert.equal(content.components.length, 1);
+  assert.equal(content.components[0].type, 'text');
+});
+
+test('the live tiles and charts reference features the integration publishes', async (t) => {
+  const { gladys, monitor } = await readyMonitor(t);
+  const ids = featureIds(monitor);
+  for (const settings of [{}, { device: stationExternalId(gladys, '77440-MARY-TANCROU') }]) {
+    const content = await widget.get({ monitor, settings, language: 'en' });
+    const bound = content.components.flatMap((c) => [
+      c.device_feature,
+      ...(c.device_features ?? []),
+    ]);
+    for (const id of bound.filter(Boolean)) {
+      assert.ok(ids.has(id), `unknown feature ${id}`);
+    }
   }
 });
 
-test('the live tiles reference features the integration publishes', async () => {
-  const featureIds = new Set(
-    buildDiscoveredDevices(gladys, config).flatMap((device) =>
-      device.features.map((feature) => feature.external_id),
-    ),
-  );
-  const liveTiles = (await getContent()).components.filter((c) => c.device_feature);
-  assert.ok(liveTiles.length > 0, 'the template demonstrates a device-bound tile');
-  for (const tile of liveTiles) {
-    assert.ok(featureIds.has(tile.device_feature), `unknown feature ${tile.device_feature}`);
-  }
+test('the refresh button reads the stations and answers a short toast', async (t) => {
+  const { gladys, monitor } = await readyMonitor(t);
+  const content = await widget.get({ monitor, settings: {}, language: 'en' });
+  const button = content.components.find((c) => c.type === 'button');
+  const message = await widget.action({
+    monitor,
+    actionKey: button.action.key,
+    params: button.action.params,
+  });
+  assert.equal(message.en, '3 station(s) refreshed.');
+  assert.ok(Object.values(message).every((text) => text.length <= 200));
+  assert.ok(gladys.fake.states.length > 0, 'the states are published');
+  assert.equal(gladys.fake.sceneEvents.length, 0, 'a widget action fires no trigger');
+
+  const single = await widget.action({
+    monitor,
+    actionKey: WIDGET_ACTIONS.REFRESH,
+    params: { device: stationExternalId(gladys, '75013-PERIPH-A') },
+  });
+  assert.equal(single.en, '1 station(s) refreshed.');
 });
 
-test('every button action of the content is handled and answers a short toast', async () => {
-  const buttons = (await getContent()).components.filter((c) => c.type === 'button' && c.action);
-  assert.ok(buttons.length > 0, 'the template demonstrates a widget action');
-  for (const { action } of buttons) {
-    const message = await demoStatus.action(gladys, {
-      actionKey: action.key,
-      params: action.params ?? {},
-      settings: {},
-      config,
-    });
-    assert.ok(message.en, 'the toast carries at least the mandatory `en` text');
-    assert.ok(message.en.length <= 200, 'toasts are capped at 200 characters');
-  }
-});
-
-test('an unknown widget action fails, so the user sees the error', async () => {
+test('an unknown widget action fails with a readable message', async () => {
+  const monitor = new StationMonitor(createFakeGladys());
   await assert.rejects(
-    demoStatus.action(gladys, { actionKey: 'unknown', params: {}, settings: {}, config }),
-    /Unknown widget action/,
+    widget.action({ monitor, actionKey: 'nope', params: {} }),
+    /Unknown widget action: nope/,
   );
 });
 
-test('refreshWidgets nudges every widget', () => {
-  const fresh = createFakeGladys();
-  refreshWidgets(fresh);
-  assert.deepEqual(fresh.fake.widgetRefreshes, Object.keys(WIDGETS));
+test('levelColor compares a level with the threshold', () => {
+  assert.equal(levelColor(70, 65), WIDGET_COLORS.DANGER);
+  assert.equal(levelColor(62, 65), WIDGET_COLORS.WARNING);
+  assert.equal(levelColor(50, 65), WIDGET_COLORS.SUCCESS);
+  assert.equal(levelColor(undefined, 65), WIDGET_COLORS.NEUTRAL);
+});
+
+test('refreshWidgets nudges every declared widget', () => {
+  const gladys = createFakeGladys();
+  refreshWidgets(gladys);
+  assert.deepEqual(gladys.fake.widgetRefreshes, [NOISE_OVERVIEW_WIDGET]);
 });
