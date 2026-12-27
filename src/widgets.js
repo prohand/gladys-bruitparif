@@ -27,6 +27,7 @@ import {
 } from '@gladysassistant/integration-sdk';
 import { siteNameOf } from './devices/index.js';
 import { FEATURE, stationIds } from './devices/station.js';
+import { dateFormatter } from './dateFormatter.js';
 
 const logger = createLogger({ name: 'widgets' });
 
@@ -67,9 +68,9 @@ export function levelColor(level, threshold) {
 export function formatTime(iso, language) {
   const options = { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' };
   try {
-    return new Intl.DateTimeFormat(language || 'en', options).format(new Date(iso));
+    return dateFormatter(language || 'en', options).format(new Date(iso));
   } catch {
-    return new Intl.DateTimeFormat('en', options).format(new Date(iso));
+    return dateFormatter('en', options).format(new Date(iso));
   }
 }
 
